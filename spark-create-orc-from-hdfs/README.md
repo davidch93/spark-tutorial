@@ -16,7 +16,7 @@ Spark create ORC file from HDFS tutorial. This tutorial using `spark-submit` com
      email string
    ) stored as orc tblproperties("orc.compress"="zlib");
    ```
-3. Run with `spark-submit`
+3. Run with `spark-submit` (Spark 4, Java 21)
    <br/>Build and copy jar with all dependency to directory `spark/bin`.
    ```bash
    $ spark/bin/spark-submit ${name}.jar

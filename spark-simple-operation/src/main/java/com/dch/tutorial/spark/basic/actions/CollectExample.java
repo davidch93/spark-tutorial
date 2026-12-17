@@ -27,17 +27,27 @@ public class CollectExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void collect(JavaRDD<Integer> numbersRDD) {
+    private String collect(JavaRDD<Integer> numbersRDD) {
         List<Integer> numbersList = numbersRDD.collect();
-        logger.info("================== Result: " +
-                numbersList.stream().map(String::valueOf).collect(Collectors.joining(",")));
+        String result = numbersList.stream().map(String::valueOf).collect(Collectors.joining(","));
+        logger.info("================== Result: " + result);
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "CollectExample");
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The collected values.
+     */
+    static String run(JavaSparkContext context) {
         JavaRDD<Integer> numbersRDD = context.parallelize(Arrays.asList(0, 5, 3));
 
         CollectExample collectExample = new CollectExample();
-        collectExample.collect(numbersRDD);
+        return collectExample.collect(numbersRDD);
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "CollectExample"));
     }
 }

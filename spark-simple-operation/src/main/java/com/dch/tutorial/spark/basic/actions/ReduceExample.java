@@ -26,16 +26,26 @@ public class ReduceExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void total(JavaRDD<Integer> numbersRDD) {
+    private long total(JavaRDD<Integer> numbersRDD) {
         long total = numbersRDD.reduce((n1, n2) -> n1 + n2);
         logger.info("================== Total: " + total);
+        return total;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "ReduceExample");
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The total.
+     */
+    static long run(JavaSparkContext context) {
         JavaRDD<Integer> numbersRDD = context.parallelize(Arrays.asList(8, 0, 5, 3, 10, 6));
 
         ReduceExample reduceExample = new ReduceExample();
-        reduceExample.total(numbersRDD);
+        return reduceExample.total(numbersRDD);
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "ReduceExample"));
     }
 }

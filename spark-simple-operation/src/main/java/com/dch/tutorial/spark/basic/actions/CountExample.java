@@ -25,16 +25,26 @@ public class CountExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void count(JavaRDD<Integer> numbersRDD) {
+    private long count(JavaRDD<Integer> numbersRDD) {
         long numbersRDDSize = numbersRDD.count();
         logger.info("================== Size: " + numbersRDDSize);
+        return numbersRDDSize;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "CountExample");
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The number of elements.
+     */
+    static long run(JavaSparkContext context) {
         JavaRDD<Integer> numbersRDD = context.parallelize(Arrays.asList(8, 0, 5, 3, 10, 6));
 
         CountExample countExample = new CountExample();
-        countExample.count(numbersRDD);
+        return countExample.count(numbersRDD);
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "CountExample"));
     }
 }

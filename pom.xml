@@ -19,6 +19,8 @@
         <scala.binary.version>2.13</scala.binary.version>
         <spark.version>4.3.0</spark.version>
         <hbase.version>2.6.7-hadoop3</hbase.version>
+        <!-- hbase-protocol is generated against protobuf 2.5; Spark does not ship protobuf-java -->
+        <hbase.protobuf.version>2.5.0</hbase.protobuf.version>
         <junit.version>5.11.4</junit.version>
 
         <!-- JVM options Spark needs on Java 17+ when it isn't started by spark-submit -->
@@ -68,6 +70,11 @@
                 <groupId>org.apache.hbase</groupId>
                 <artifactId>hbase-client</artifactId>
                 <version>${hbase.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${hbase.protobuf.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.junit</groupId>

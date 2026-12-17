@@ -1,0 +1,27 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 http://maven.apache.org/xsd/assembly-2.2.0.xsd">
+    <!-- Our classes plus the HBase client only. Everything else (Hadoop, Jackson, Netty, ...) comes from spark-submit. -->
+    <id>jar-with-dependencies</id>
+    <formats>
+        <format>jar</format>
+    </formats>
+    <includeBaseDirectory>false</includeBaseDirectory>
+    <dependencySets>
+        <dependencySet>
+            <outputDirectory>/</outputDirectory>
+            <useProjectArtifact>true</useProjectArtifact>
+            <unpack>true</unpack>
+            <scope>runtime</scope>
+            <includes>
+                <include>${project.groupId}:${project.artifactId}</include>
+                <include>org.apache.hbase:*</include>
+                <include>org.apache.hbase.thirdparty:*</include>
+                <include>io.opentelemetry:*</include>
+                <include>io.opentelemetry.semconv:*</include>
+                <include>org.jruby.jcodings:*</include>
+                <include>org.jruby.joni:*</include>
+            </includes>
+        </dependencySet>
+    </dependencySets>
+</assembly>

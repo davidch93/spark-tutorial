@@ -19,13 +19,24 @@ public class CreateOrcFromHdfsExample {
     private static final String TEXT_FILE_PATH = HDFS_PATH + "/tmp/user.txt";
     private static final String ORC_WAREHOUSE_PATH = HDFS_PATH + "/user/hive/warehouse/";
 
+    /**
+     * @param args optional: the text file path, then the ORC output path. Without arguments the HDFS defaults are used.
+     */
     public static void main(String... args) {
+        String input = args.length > 0 ? args[0] : TEXT_FILE_PATH;
+        String output = args.length > 1 ? args[1] : ORC_WAREHOUSE_PATH + "user_orc";
         SparkSession sparkSession = SparkSession.builder()
                 .master("local")
                 .appName("CreateOrcFromHdfsExample")
                 .getOrCreate();
+        run(sparkSession, input, output);
+    }
 
-        JavaRDD<User> users = sparkSession.read().textFile(TEXT_FILE_PATH).javaRDD()
+    /**
+     * Reads the users from the text file and appends them to the ORC output.
+     */
+    static void run(SparkSession sparkSession, String input, String output) {
+        JavaRDD<User> users = sparkSession.read().textFile(input).javaRDD()
                 .map((Function<String, User>) line -> {
                     String[] parts = line.split(",");
                     User user = new User();
@@ -36,6 +47,6 @@ public class CreateOrcFromHdfsExample {
                 });
 
         Dataset<Row> dataset = sparkSession.createDataFrame(users, User.class);
-        dataset.write().mode(SaveMode.Append).format("orc").save(ORC_WAREHOUSE_PATH + "user_orc");
+        dataset.write().mode(SaveMode.Append).format("orc").save(output);
     }
 }

@@ -19,5 +19,6 @@ Spark create ORC file from HDFS tutorial. This tutorial using `spark-submit` com
 3. Run with `spark-submit` (Spark 4, Java 21)
    <br/>Build and copy jar with all dependency to directory `spark/bin`.
    ```bash
-   $ spark/bin/spark-submit ${name}.jar
+   $ spark/bin/spark-submit ${name}.jar [input-text-file [orc-output-path]]
    ```
+   Both arguments are optional. Without them the job reads `hdfs://localhost:54310/tmp/user.txt` and appends to `hdfs://localhost:54310/user/hive/warehouse/user_orc`.

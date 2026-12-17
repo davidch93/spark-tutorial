@@ -4,15 +4,19 @@ import com.dch.tutorial.spark.job.SparkStructureStreamerJob;
 import com.dch.tutorial.spark.util.JsonUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.apache.spark.api.java.function.MapFunction;
+import org.apache.spark.api.java.function.FlatMapFunction;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Encoders;
 import org.apache.spark.sql.Row;
 import org.apache.spark.sql.SparkSession;
+import org.apache.spark.sql.streaming.DataStreamWriter;
 import org.apache.spark.sql.streaming.OutputMode;
 import org.apache.spark.sql.streaming.StreamingQuery;
 import org.apache.spark.sql.types.DataTypes;
 import org.apache.spark.sql.types.StructType;
+
+import java.util.Collections;
+import java.util.Iterator;
 
 import static org.apache.spark.sql.functions.*;
 
@@ -26,7 +30,7 @@ import static org.apache.spark.sql.functions.*;
  */
 public class SampleSparkStructureStreamerJob implements SparkStructureStreamerJob {
 
-    private static final String BOOTSTRAP_SERVERS = "localhost:9092";
+    private static final String DEFAULT_BOOTSTRAP_SERVERS = "localhost:9092";
     private static final String TOPIC_1 = "remote_transactions";
     private static final String TOPIC_2 = "payment_invoiceable_mappers";
     private static final String TOPIC_3 = "payment_invoices";
@@ -48,15 +52,47 @@ public class SampleSparkStructureStreamerJob implements SparkStructureStreamerJo
             .add("uniq_code", DataTypes.LongType)
             .add("timestamp", DataTypes.TimestampType);
 
+    private final String bootstrapServers;
+    private final String output;
+
+    public SampleSparkStructureStreamerJob() {
+        this(DEFAULT_BOOTSTRAP_SERVERS, null);
+    }
+
+    /**
+     * @param bootstrapServers Kafka bootstrap servers.
+     * @param output           ORC output path, or <code>null</code> to write to the console.
+     */
+    public SampleSparkStructureStreamerJob(String bootstrapServers, String output) {
+        this.bootstrapServers = bootstrapServers;
+        this.output = output;
+    }
+
     @Override
     public void execute(SparkSession spark) throws Exception {
-        Dataset<Row> dataset1 = readStream(spark, TOPIC_1, SCHEMA_1).as("rt")
+        Dataset<Row> result = join(readKafka(spark, TOPIC_1), readKafka(spark, TOPIC_2), readKafka(spark, TOPIC_3));
+        DataStreamWriter<Row> writer = result.writeStream().outputMode(OutputMode.Append());
+        if (output == null) {
+            writer = writer.format("console");
+        } else {
+            writer = writer.format("orc").option("path", output).option("checkpointLocation", output + "_checkpoint");
+        }
+        StreamingQuery query = writer.start();
+        query.awaitTermination();
+    }
+
+    /**
+     * Method used to turn the three raw streams (one string column <code>value</code>, like Kafka's value
+     * cast to string) into the joined result.
+     */
+    public Dataset<Row> join(Dataset<Row> raw1, Dataset<Row> raw2, Dataset<Row> raw3) {
+        Dataset<Row> dataset1 = parse(raw1, SCHEMA_1).as("rt")
                 .withWatermark("timestamp", "10 seconds")
                 .dropDuplicates(new String[]{"id", "timestamp"});
-        Dataset<Row> dataset2 = readStream(spark, TOPIC_2, SCHEMA_2).as("pim")
+        Dataset<Row> dataset2 = parse(raw2, SCHEMA_2).as("pim")
                 .withWatermark("timestamp", "10 seconds")
                 .dropDuplicates(new String[]{"id", "timestamp"});
-        Dataset<Row> dataset3 = readStream(spark, TOPIC_3, SCHEMA_3).as("pi")
+        Dataset<Row> dataset3 = parse(raw3, SCHEMA_3).as("pi")
                 .withWatermark("timestamp", "10 seconds")
                 .dropDuplicates(new String[]{"id", "timestamp"});
         /*
@@ -82,61 +118,57 @@ public class SampleSparkStructureStreamerJob implements SparkStructureStreamerJo
                         "pi.timestamp <= pim.timestamp + interval 3 weeks"))
                 .select(column("rt.*"), column("pim.invoice_id"), column("pi.service_fee"), column("pi.uniq_code"))
                 .drop(column("rt.timestamp"));
-        StreamingQuery query = result.writeStream()
-                .outputMode(OutputMode.Append())
-                .format("console")
-                .start();
-        query.awaitTermination();
+        return result;
     }
 
-    /**
-     * Method used to create read stream from Kafka and load it to specific result.
-     *
-     * @param spark  {@link SparkSession}
-     * @param topic  Kafka topic.
-     * @param schema {@link StructType} Schema.
-     * @return {@link Dataset} Result of data.
-     */
-    private Dataset<Row> readStream(SparkSession spark, String topic, StructType schema) {
+    private Dataset<Row> readKafka(SparkSession spark, String topic) {
         return spark.readStream()
                 .format("kafka")
-                .option("kafka.bootstrap.servers", BOOTSTRAP_SERVERS)
+                .option("kafka.bootstrap.servers", bootstrapServers)
                 .option("subscribe", topic)
                 .load()
-                .select(column("value").cast(DataTypes.StringType))
-                .filter(this::isNotTombStoneFlag)
-                .map((MapFunction<Row, String>) this::transform, Encoders.STRING())
+                .select(column("value").cast(DataTypes.StringType));
+    }
+
+    private Dataset<Row> parse(Dataset<Row> raw, StructType schema) {
+        return raw
+                .flatMap((FlatMapFunction<Row, String>) row -> toRecords(row.getAs("value")), Encoders.STRING())
                 .select(from_json(column("value"), schema).as("data"))
                 .select(column("data.*"));
     }
 
     /**
-     * Method used to check if the raw data is tombstone flag or not.
+     * Method used to turn one Debezium message into the record to keep: none for a tombstone (no value, or
+     * no schema or payload) and for a delete, one for a read, create or update.
      *
-     * @param row The record.
-     * @return <code>true</code> if the raw data isn't tombstone flag and vice versa.
+     * @param value The message value.
+     * @return Iterator with the record as json, or empty.
+     * @throws RuntimeException for any other operation, with the record in the message.
      */
-    private boolean isNotTombStoneFlag(Row row) {
-        JsonNode value = JsonUtil.toJsonNode(row.getAs("value"));
-        return !value.get("schema").isNull() && !value.get("payload").isNull();
-    }
-
-    /**
-     * Method used to transform {@link Row} into specific result.
-     *
-     * @param row The record.
-     * @return String json.
-     */
-    private String transform(Row row) {
-        JsonNode payload = JsonUtil.toJsonNode(row.getAs("value")).get("payload");
-        String operation = payload.get("op").asText();
+    static Iterator<String> toRecords(String value) {
+        if (value == null || value.isEmpty()) {
+            return Collections.emptyIterator();
+        }
+        JsonNode message = JsonUtil.toJsonNode(value);
+        JsonNode payload = message.get("payload");
+        if (isNull(message.get("schema")) || isNull(payload)) {
+            return Collections.emptyIterator();
+        }
+        String operation = payload.path("op").asText();
+        if (operation.equalsIgnoreCase("d")) {
+            return Collections.emptyIterator();
+        }
         if (operation.equalsIgnoreCase("r") || operation.equalsIgnoreCase("c") ||
                 operation.equalsIgnoreCase("u")) {
             JsonNode body = payload.get("after");
             ((ObjectNode) body).put("timestamp", payload.get("ts_ms").asLong() / 1000L);
-            return body.toString();
+            return Collections.singletonList(body.toString()).iterator();
         }
 
-        throw new RuntimeException(String.format("Unsupported operation type '%s'! Record: %s", operation, row));
+        throw new RuntimeException(String.format("Unsupported operation type '%s'! Record: %s", operation, value));
+    }
+
+    private static boolean isNull(JsonNode node) {
+        return node == null || node.isNull();
     }
 }

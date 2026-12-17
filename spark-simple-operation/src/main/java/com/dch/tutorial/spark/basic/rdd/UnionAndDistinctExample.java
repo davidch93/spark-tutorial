@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Spark with Union.
@@ -25,9 +26,11 @@ public class UnionAndDistinctExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void union(JavaRDD<Integer> numbersRDD, JavaRDD<Integer> numbers2RDD) {
+    private String union(JavaRDD<Integer> numbersRDD, JavaRDD<Integer> numbers2RDD) {
         JavaRDD<Integer> unionRDD = numbersRDD.union(numbers2RDD);
-        logger.info("================== Union Result: " + unionRDD.collect().toString());
+        String result = unionRDD.collect().toString();
+        logger.info("================== Union Result: " + result);
+        return result;
     }
 
     /**
@@ -38,19 +41,30 @@ public class UnionAndDistinctExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void distinct(JavaRDD<Integer> numbersRDD) {
+    private String distinct(JavaRDD<Integer> numbersRDD) {
         JavaRDD<Integer> distinctRDD = numbersRDD.distinct();
-        logger.info("================== Distinct Result: " + distinctRDD.collect().toString());
+        String result = distinctRDD.collect().toString();
+        logger.info("================== Distinct Result: " + result);
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "UnionAndDistinctExample");
-
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The result of union and distinct, in order.
+     */
+    static List<String> run(JavaSparkContext context) {
         JavaRDD<Integer> numbers1RDD = context.parallelize(Arrays.asList(0, 5, 3, 0));
         JavaRDD<Integer> numbers2RDD = context.parallelize(Arrays.asList(8, 9, 3));
 
         UnionAndDistinctExample unionAndDistinctExample = new UnionAndDistinctExample();
-        unionAndDistinctExample.union(numbers1RDD, numbers2RDD);
-        unionAndDistinctExample.distinct(numbers1RDD);
+        return List.of(
+                unionAndDistinctExample.union(numbers1RDD, numbers2RDD),
+                unionAndDistinctExample.distinct(numbers1RDD));
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "UnionAndDistinctExample"));
     }
 }

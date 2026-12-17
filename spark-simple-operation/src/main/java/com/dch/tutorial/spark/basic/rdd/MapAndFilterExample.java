@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Spark with Map, Filter and FlatMap.
@@ -27,9 +28,11 @@ public class MapAndFilterExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void map(JavaRDD<Integer> numbersRDD) {
+    private String map(JavaRDD<Integer> numbersRDD) {
         JavaRDD<Integer> squaresRDD = numbersRDD.map(n -> n * n);
-        logger.info("================== Map Result: " + squaresRDD.collect().toString());
+        String result = squaresRDD.collect().toString();
+        logger.info("================== Map Result: " + result);
+        return result;
     }
 
     /**
@@ -40,9 +43,11 @@ public class MapAndFilterExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void filter(JavaRDD<Integer> numbersRDD) {
+    private String filter(JavaRDD<Integer> numbersRDD) {
         JavaRDD<Integer> evenRDD = numbersRDD.filter(n -> n % 2 == 0);
-        logger.info("================== Filter Result: " + evenRDD.collect().toString());
+        String result = evenRDD.collect().toString();
+        logger.info("================== Filter Result: " + result);
+        return result;
     }
 
     /**
@@ -54,9 +59,11 @@ public class MapAndFilterExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void flatMap(JavaRDD<Integer> numbersRDD) {
+    private String flatMap(JavaRDD<Integer> numbersRDD) {
         JavaRDD<Integer> multipliedRDD = numbersRDD.flatMap(n -> Arrays.asList(n, n * 2, n * 3).iterator());
-        logger.info("================== Flat Map Result: " + multipliedRDD.collect().toString());
+        String result = multipliedRDD.collect().toString();
+        logger.info("================== Flat Map Result: " + result);
+        return result;
     }
 
     /**
@@ -64,19 +71,31 @@ public class MapAndFilterExample {
      *
      * @param numbersRDD {@link JavaRDD}
      */
-    private void filterThenMap(JavaRDD<Integer> numbersRDD) {
+    private String filterThenMap(JavaRDD<Integer> numbersRDD) {
         JavaRDD<Integer> resultRDD = numbersRDD.filter(n -> n % 2 != 0).map(n -> n * n);
-        logger.info("================== Result: " + resultRDD.collect().toString());
+        String result = resultRDD.collect().toString();
+        logger.info("================== Result: " + result);
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "MapAndFilterExample");
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The result of map, filter, flatMap and filterThenMap, in order.
+     */
+    static List<String> run(JavaSparkContext context) {
         JavaRDD<Integer> numbersRDD = context.parallelize(Arrays.asList(1, 2, 3));
 
         MapAndFilterExample mapAndFilterExample = new MapAndFilterExample();
-        mapAndFilterExample.map(numbersRDD);
-        mapAndFilterExample.filter(numbersRDD);
-        mapAndFilterExample.flatMap(numbersRDD);
-        mapAndFilterExample.filterThenMap(numbersRDD);
+        return List.of(
+                mapAndFilterExample.map(numbersRDD),
+                mapAndFilterExample.filter(numbersRDD),
+                mapAndFilterExample.flatMap(numbersRDD),
+                mapAndFilterExample.filterThenMap(numbersRDD));
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "MapAndFilterExample"));
     }
 }

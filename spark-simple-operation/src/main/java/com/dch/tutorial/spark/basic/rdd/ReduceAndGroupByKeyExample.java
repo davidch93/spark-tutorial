@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import scala.Tuple2;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Spark with ReduceByKey and GroupByKey.
@@ -29,9 +30,11 @@ public class ReduceAndGroupByKeyExample {
      *
      * @param pairsRDD {@link JavaPairRDD}
      */
-    private void reduceByKey(JavaPairRDD<String, Integer> pairsRDD) {
+    private String reduceByKey(JavaPairRDD<String, Integer> pairsRDD) {
         JavaPairRDD<String, Integer> agedPetsRDD = pairsRDD.reduceByKey(Math::max);
-        logger.info("================== Reduce by Key Result: " + agedPetsRDD.collect().toString());
+        String result = agedPetsRDD.collect().toString();
+        logger.info("================== Reduce by Key Result: " + result);
+        return result;
     }
 
     /**
@@ -44,14 +47,20 @@ public class ReduceAndGroupByKeyExample {
      *
      * @param pairsRDD {@link JavaPairRDD}
      */
-    private void groupByKey(JavaPairRDD<String, Integer> pairsRDD) {
+    private String groupByKey(JavaPairRDD<String, Integer> pairsRDD) {
         JavaPairRDD<String, Iterable<Integer>> groupedPetsRDD = pairsRDD.groupByKey();
-        logger.info("================== Group by Key Result: " + groupedPetsRDD.collect().toString());
+        String result = groupedPetsRDD.collect().toString();
+        logger.info("================== Group by Key Result: " + result);
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "ReduceAndGroupByKeyExample");
-
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The result of reduceByKey and groupByKey, in order.
+     */
+    static List<String> run(JavaSparkContext context) {
         JavaPairRDD<String, Integer> pairsRDD = JavaPairRDD.fromJavaRDD(context.parallelize(
                 Arrays.asList(
                         new Tuple2<>("cat", 1),
@@ -62,7 +71,12 @@ public class ReduceAndGroupByKeyExample {
         logger.info(pairsRDD.collect().toString());
 
         ReduceAndGroupByKeyExample reduceAndGroupByKeyExample = new ReduceAndGroupByKeyExample();
-        reduceAndGroupByKeyExample.reduceByKey(pairsRDD);
-        reduceAndGroupByKeyExample.groupByKey(pairsRDD);
+        return List.of(
+                reduceAndGroupByKeyExample.reduceByKey(pairsRDD),
+                reduceAndGroupByKeyExample.groupByKey(pairsRDD));
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "ReduceAndGroupByKeyExample"));
     }
 }

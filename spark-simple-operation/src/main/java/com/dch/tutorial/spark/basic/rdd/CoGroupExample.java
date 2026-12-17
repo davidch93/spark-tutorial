@@ -28,14 +28,20 @@ public class CoGroupExample {
      * @param pairsRDD1 {@link JavaPairRDD} pairs 1.
      * @param pairsRDD2 {@link JavaPairRDD} pairs 2.
      */
-    private void coGroup(JavaPairRDD<String, String> pairsRDD1, JavaPairRDD<String, String> pairsRDD2) {
+    private String coGroup(JavaPairRDD<String, String> pairsRDD1, JavaPairRDD<String, String> pairsRDD2) {
         JavaPairRDD<String, Tuple2<Iterable<String>, Iterable<String>>> joinRDD = pairsRDD1.cogroup(pairsRDD2);
-        logger.info("================== Result: " + joinRDD.collect().toString());
+        String result = joinRDD.collect().toString();
+        logger.info("================== Result: " + result);
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "CoGroupExample");
-
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The result of the coGroup.
+     */
+    static String run(JavaSparkContext context) {
         JavaPairRDD<String, String> pairsRDD1 = JavaPairRDD.fromJavaRDD(context.parallelize(
                 Arrays.asList(
                         new Tuple2<>("index.html", "1.2.3.4"),
@@ -56,6 +62,10 @@ public class CoGroupExample {
         System.out.println(pairsRDD2.collect().toString());
 
         CoGroupExample coGroupExample = new CoGroupExample();
-        coGroupExample.coGroup(pairsRDD1, pairsRDD2);
+        return coGroupExample.coGroup(pairsRDD1, pairsRDD2);
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "CoGroupExample"));
     }
 }

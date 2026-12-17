@@ -30,18 +30,27 @@ public class TakeExample {
      * @param numbersRDD   {@link JavaRDD}
      * @param numberOfTake Number of records to be take.
      */
-    private void take(JavaRDD<Integer> numbersRDD, int numberOfTake) {
+    private String take(JavaRDD<Integer> numbersRDD, int numberOfTake) {
         List<Integer> numbersList = numbersRDD.take(numberOfTake);
-        logger.info(String.format("================== Result take %d is: %s", numberOfTake,
-                numbersList.stream().map(String::valueOf).collect(Collectors.joining(","))));
+        String result = numbersList.stream().map(String::valueOf).collect(Collectors.joining(","));
+        logger.info(String.format("================== Result take %d is: %s", numberOfTake, result));
+        return result;
     }
 
-    public static void main(String... args) {
-        JavaSparkContext context = SparkUtil.createSparkContext("local", "TakeExample");
+    /**
+     * Run the example on the given context.
+     *
+     * @param context {@link JavaSparkContext}
+     * @return The result of each take, in order.
+     */
+    static List<String> run(JavaSparkContext context) {
         JavaRDD<Integer> numbersRDD = context.parallelize(Arrays.asList(8, 0, 5, 3, 10, 6));
 
         TakeExample takeExample = new TakeExample();
-        takeExample.take(numbersRDD, 3);
-        takeExample.take(numbersRDD, 5);
+        return List.of(takeExample.take(numbersRDD, 3), takeExample.take(numbersRDD, 5));
+    }
+
+    public static void main(String... args) {
+        run(SparkUtil.createSparkContext("local", "TakeExample"));
     }
 }

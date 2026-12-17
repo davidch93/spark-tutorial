@@ -20,7 +20,11 @@ public class CreateOrcFromHBaseExample {
     private static final String HDFS_PATH = "hdfs://localhost:54310";
     private static final String ORC_WAREHOUSE_PATH = HDFS_PATH + "/user/hive/warehouse/";
 
+    /**
+     * @param args optional: the ORC output path. Without arguments the HDFS default is used.
+     */
     public static void main(String... args) throws IOException {
+        String output = args.length > 0 ? args[0] : ORC_WAREHOUSE_PATH + "user_orc";
         // HBase
         HBaseClientOperations clientOperations = new HBaseClientOperations();
         clientOperations.createTable();
@@ -33,7 +37,14 @@ public class CreateOrcFromHBaseExample {
                 .master("local[1]")
                 .appName("CreateOrcFromHBaseExample")
                 .getOrCreate();
+        writeOrc(sparkSession, users, output);
+    }
+
+    /**
+     * Appends the users to the ORC output.
+     */
+    static void writeOrc(SparkSession sparkSession, List<User> users, String output) {
         Dataset<Row> dataset = sparkSession.createDataFrame(users, User.class);
-        dataset.write().mode(SaveMode.Append).format("orc").save(ORC_WAREHOUSE_PATH + "user_orc");
+        dataset.write().mode(SaveMode.Append).format("orc").save(output);
     }
 }

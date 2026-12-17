@@ -17,6 +17,7 @@
                 <include>${project.groupId}:${project.artifactId}</include>
                 <include>org.apache.hbase:*</include>
                 <include>org.apache.hbase.thirdparty:*</include>
+                <include>com.google.protobuf:protobuf-java</include>
                 <include>io.opentelemetry:*</include>
                 <include>io.opentelemetry.semconv:*</include>
                 <include>org.jruby.jcodings:*</include>

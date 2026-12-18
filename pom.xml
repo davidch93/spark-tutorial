@@ -19,7 +19,7 @@
         <scala.binary.version>2.13</scala.binary.version>
         <spark.version>4.3.0</spark.version>
         <hbase.version>2.6.7-hadoop3</hbase.version>
-        <!-- hbase-protocol is generated against protobuf 2.5, which protobuf-java 3.25 still runs -->
+        <!-- hbase-protocol is generated against protobuf 2.5, which protobuf-java 3.25 still runs; Spark does not ship protobuf-java -->
         <hbase.protobuf.version>3.25.8</hbase.protobuf.version>
         <junit.version>5.11.4</junit.version>
 

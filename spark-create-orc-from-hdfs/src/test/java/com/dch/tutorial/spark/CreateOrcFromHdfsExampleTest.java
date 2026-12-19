@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CreateOrcFromHdfsExampleTest {
 
@@ -37,6 +39,50 @@ class CreateOrcFromHdfsExampleTest {
 
             CreateOrcFromHdfsExample.run(spark, input.toUri().toString(), output);
             assertEquals(4, spark.read().orc(output).count());
+        } finally {
+            spark.stop();
+        }
+    }
+
+    @Test
+    void skipsBlankLines() throws Exception {
+        Path input = dir.resolve("user.txt");
+        Files.writeString(input, "1,A,a@x.com\n\n   \n2,B,b@x.com\n");
+        String output = dir.resolve("user_orc").toUri().toString();
+
+        SparkSession spark = SparkSession.builder().master("local[1]").appName("hdfs-orc-blank")
+                .config("spark.ui.enabled", "false").getOrCreate();
+        try {
+            CreateOrcFromHdfsExample.run(spark, input.toUri().toString(), output);
+            assertEquals(List.of("1|A|a@x.com", "2|B|b@x.com"), rows(spark.read().orc(output)));
+        } finally {
+            spark.stop();
+        }
+    }
+
+    @Test
+    void badLinesSayWhatIsWrong() {
+        String missing = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("2,Franklin")).getMessage();
+        assertTrue(missing.contains("[2,Franklin]") && missing.contains("found 2"), missing);
+
+        String badId = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("x1,Franklin,f@x.com")).getMessage();
+        assertTrue(badId.contains("[x1,Franklin,f@x.com]") && badId.contains("id [x1] is not a number"), badId);
+    }
+
+    @Test
+    void aBadLineStopsTheJobWithTheLineInTheMessage() throws Exception {
+        Path input = dir.resolve("user.txt");
+        Files.writeString(input, "1,A,a@x.com\n2,Franklin\n");
+        String output = dir.resolve("user_orc").toUri().toString();
+
+        SparkSession spark = SparkSession.builder().master("local[1]").appName("hdfs-orc-bad")
+                .config("spark.ui.enabled", "false").getOrCreate();
+        try {
+            Exception e = assertThrows(Exception.class,
+                    () -> CreateOrcFromHdfsExample.run(spark, input.toUri().toString(), output));
+            assertTrue(e.getMessage().contains("Bad line [2,Franklin]"), e.getMessage());
         } finally {
             spark.stop();
         }

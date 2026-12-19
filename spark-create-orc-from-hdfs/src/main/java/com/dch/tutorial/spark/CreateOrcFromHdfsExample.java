@@ -35,20 +35,40 @@ public class CreateOrcFromHdfsExample {
     }
 
     /**
-     * Reads the users from the text file and appends them to the ORC output.
+     * Reads the users from the text file and appends them to the ORC output. Blank lines are skipped; any other
+     * line that is not {@code id,name,email} stops the job with a message that shows the line.
      */
     static void run(SparkSession sparkSession, String input, String output) {
         JavaRDD<User> users = sparkSession.read().textFile(input).javaRDD()
-                .map((Function<String, User>) line -> {
-                    String[] parts = line.split(",");
-                    User user = new User();
-                    user.setId(Long.parseLong(parts[0].trim()));
-                    user.setName(parts[1].trim());
-                    user.setEmail(parts[2].trim());
-                    return user;
-                });
+                .filter((Function<String, Boolean>) line -> !line.isBlank())
+                .map((Function<String, User>) CreateOrcFromHdfsExample::parseUser);
 
         Dataset<Row> dataset = sparkSession.createDataFrame(users, User.class);
         dataset.write().mode(SaveMode.Append).format("orc").save(output);
+    }
+
+    /**
+     * Parses an {@code id,name,email} line.
+     *
+     * @throws IllegalArgumentException with the line and what is wrong with it
+     */
+    static User parseUser(String line) {
+        String[] parts = line.split(",", -1);
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Bad line [" + line + "]: expected 3 fields (id,name,email) but found "
+                    + parts.length);
+        }
+        long id;
+        try {
+            id = Long.parseLong(parts[0].trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Bad line [" + line + "]: id [" + parts[0].trim()
+                    + "] is not a number");
+        }
+        User user = new User();
+        user.setId(id);
+        user.setName(parts[1].trim());
+        user.setEmail(parts[2].trim());
+        return user;
     }
 }

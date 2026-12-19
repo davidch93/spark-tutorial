@@ -58,12 +58,18 @@ public class CreateOrcFromHdfsExample {
             throw new IllegalArgumentException("Bad line [" + line + "]: expected 3 fields (id,name,email) but found "
                     + parts.length);
         }
+        String[] names = {"id", "name", "email"};
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i].isBlank()) {
+                throw new IllegalArgumentException("Bad line [" + line + "]: " + names[i] + " is empty");
+            }
+        }
         long id;
         try {
             id = Long.parseLong(parts[0].trim());
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Bad line [" + line + "]: id [" + parts[0].trim()
-                    + "] is not a number");
+                    + "] is not a whole number that fits in a long");
         }
         User user = new User();
         user.setId(id);

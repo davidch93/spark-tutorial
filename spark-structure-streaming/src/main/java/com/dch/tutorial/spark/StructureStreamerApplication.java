@@ -16,10 +16,12 @@ public class StructureStreamerApplication {
      *             Without arguments the job reads localhost:9092 and writes to the console.
      */
     public static void main(String... args) throws Exception {
-        SparkSession sparkSession = SparkSession.builder()
-                .master("local[1]")
-                .appName("spark_structure_streamer_job")
-                .getOrCreate();
+        SparkSession.Builder builder = SparkSession.builder().appName("spark_structure_streamer_job");
+        // spark-submit --master arrives as the spark.master property; run locally only when none is given.
+        if (System.getProperty("spark.master") == null) {
+            builder.master("local[1]");
+        }
+        SparkSession sparkSession = builder.getOrCreate();
         SparkStructureStreamerJob structureStreamerJob = args.length == 0
                 ? new SampleSparkStructureStreamerJob()
                 : new SampleSparkStructureStreamerJob(args[0], args.length > 1 ? args[1] : null);

@@ -33,10 +33,12 @@ public class CreateOrcFromHBaseExample {
         clientOperations.deleteTable();
 
         // Spark
-        SparkSession sparkSession = SparkSession.builder()
-                .master("local[1]")
-                .appName("CreateOrcFromHBaseExample")
-                .getOrCreate();
+        SparkSession.Builder builder = SparkSession.builder().appName("CreateOrcFromHBaseExample");
+        // spark-submit --master arrives as the spark.master property; run locally only when none is given.
+        if (System.getProperty("spark.master") == null) {
+            builder.master("local[1]");
+        }
+        SparkSession sparkSession = builder.getOrCreate();
         writeOrc(sparkSession, users, output);
     }
 

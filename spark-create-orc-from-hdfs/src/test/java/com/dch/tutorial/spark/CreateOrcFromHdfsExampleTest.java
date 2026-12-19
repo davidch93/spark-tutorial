@@ -68,7 +68,23 @@ class CreateOrcFromHdfsExampleTest {
 
         String badId = assertThrows(IllegalArgumentException.class,
                 () -> CreateOrcFromHdfsExample.parseUser("x1,Franklin,f@x.com")).getMessage();
-        assertTrue(badId.contains("[x1,Franklin,f@x.com]") && badId.contains("id [x1] is not a number"), badId);
+        assertTrue(badId.contains("[x1,Franklin,f@x.com]") && badId.contains("id [x1] is not a whole number"), badId);
+
+        String tooBig = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("9223372036854775808,F,f@x.com")).getMessage();
+        assertTrue(tooBig.contains("is not a whole number that fits in a long"), tooBig);
+
+        String noEmail = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("2,Franklin,")).getMessage();
+        assertTrue(noEmail.contains("[2,Franklin,]") && noEmail.contains("email is empty"), noEmail);
+
+        String noName = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("2, ,f@x.com")).getMessage();
+        assertTrue(noName.contains("name is empty"), noName);
+
+        String extra = assertThrows(IllegalArgumentException.class,
+                () -> CreateOrcFromHdfsExample.parseUser("1,A,a@x.com,extra")).getMessage();
+        assertTrue(extra.contains("found 4"), extra);
     }
 
     @Test

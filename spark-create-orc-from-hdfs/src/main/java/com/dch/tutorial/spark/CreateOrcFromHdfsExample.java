@@ -25,10 +25,12 @@ public class CreateOrcFromHdfsExample {
     public static void main(String... args) {
         String input = args.length > 0 ? args[0] : TEXT_FILE_PATH;
         String output = args.length > 1 ? args[1] : ORC_WAREHOUSE_PATH + "user_orc";
-        SparkSession sparkSession = SparkSession.builder()
-                .master("local")
-                .appName("CreateOrcFromHdfsExample")
-                .getOrCreate();
+        SparkSession.Builder builder = SparkSession.builder().appName("CreateOrcFromHdfsExample");
+        // spark-submit --master arrives as the spark.master property; run locally only when none is given.
+        if (System.getProperty("spark.master") == null) {
+            builder.master("local");
+        }
+        SparkSession sparkSession = builder.getOrCreate();
         run(sparkSession, input, output);
     }
 
